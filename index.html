@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>MDM Stock Book</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Noto+Sans:wght@400;600&display=swap');
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  body{font-family:'Noto Sans',sans-serif;background:#0a0e0c;color:#c8d8c0;min-height:100vh;}
+  @media print{.no-print{display:none!important;}body{background:white;color:black;}}
+
+  .header{background:linear-gradient(135deg,#0d2a18,#1a5c30);padding:9px 14px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:100;}
+  .header h1{font-family:'Baloo 2',sans-serif;font-size:17px;font-weight:800;color:#3dcc78;}
+  .header .sub{font-size:10px;color:rgba(255,255,255,0.5);}
+  .hbtns{display:flex;gap:6px;}
+  .hbtn{background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:white;border-radius:7px;padding:5px 10px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;}
+
+  /* TABS */
+  .tabs{display:flex;background:#0f1a10;border-bottom:2px solid #1a3a20;}
+  .tab-btn{flex:1;padding:9px 4px;font-size:12px;font-weight:700;border:none;background:none;cursor:pointer;color:#555;border-bottom:3px solid transparent;font-family:inherit;margin-bottom:-2px;}
+  .tab-btn.t-mdm{color:#3dcc78;border-bottom-color:#3dcc78;background:#0a0e0c;}
+  .tab-btn.t-blv{color:#f5b731;border-bottom-color:#f5b731;background:#0e0a00;}
+  .tab-btn.t-com{color:#4488ff;border-bottom-color:#4488ff;background:#0a0a10;}
+
+  .tab-page{display:none;}
+  .tab-page.active{display:block;}
+
+  /* STOCK CARD */
+  .stock-card{margin:12px;border-radius:12px;overflow:hidden;box-shadow:0 4px 15px rgba(0,0,0,0.4);}
+
+  /* MDM CARD */
+  .mdm-card .card-hdr{background:linear-gradient(135deg,#0d2a18,#1a5c30);padding:10px 14px;}
+  .mdm-card .card-hdr h2{font-family:'Baloo 2',sans-serif;font-size:16px;font-weight:800;color:#3dcc78;}
+  .mdm-card .card-hdr p{font-size:10px;color:rgba(255,255,255,0.5);}
+  .mdm-card .stat-row{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#1a3a20;}
+  .mdm-card .stat-box{background:#0f1a10;padding:10px 12px;}
+  .mdm-card .stat-box.full{grid-column:span 2;background:#0a1a10;}
+
+  /* BLV CARD */
+  .blv-card .card-hdr{background:linear-gradient(135deg,#2a1800,#8a6020);padding:10px 14px;}
+  .blv-card .card-hdr h2{font-family:'Baloo 2',sans-serif;font-size:16px;font-weight:800;color:#f5b731;}
+  .blv-card .card-hdr p{font-size:10px;color:rgba(255,255,255,0.5);}
+  .blv-card .stat-row{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#2e1e00;}
+  .blv-card .stat-box{background:#1a1000;padding:10px 12px;}
+  .blv-card .stat-box.full{grid-column:span 2;background:#120c00;}
+
+  .stat-lbl{font-size:9px;font-weight:700;color:#555;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;}
+  .stat-val{font-family:'Baloo 2',sans-serif;font-size:22px;font-weight:800;}
+  .stat-unit{font-size:10px;color:#555;margin-left:3px;}
+  .val-ob{color:#888;}
+  .val-rec{color:#3dcc78;}
+  .val-rec-blv{color:#f5b731;}
+  .val-tot{color:#4488ff;}
+  .val-cl{color:#00e5ff;}
+  .val-cl-neg{color:#f06060;}
+
+  /* INPUT SECTION */
+  .inp-section{margin:12px;background:#111a11;border-radius:12px;overflow:hidden;border:1px solid #1a3a20;}
+  .inp-section.blv-inp{background:#1a1000;border-color:#2e1e00;}
+  .inp-hdr{padding:8px 14px;background:#0f1a10;border-bottom:1px solid #1a3a20;}
+  .inp-hdr.blv{background:#140e00;border-bottom-color:#2e1e00;}
+  .inp-hdr span{font-size:12px;font-weight:700;color:#3dcc78;}
+  .inp-hdr.blv span{color:#f5b731;}
+  .inp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 12px;}
+  .inp-wrap{display:flex;flex-direction:column;gap:3px;}
+  .inp-lbl{font-size:9px;font-weight:700;color:#555;text-transform:uppercase;}
+  .inp{background:#0a0e0c;border:1px solid #1a3a20;border-radius:7px;color:#c8d8c0;font-size:15px;font-weight:700;padding:8px 10px;width:100%;font-family:'Noto Sans',sans-serif;outline:none;text-align:center;}
+  .inp:focus{border-color:#3dcc78;}
+  .inp.blv-inp-f{background:#0e0a00;border-color:#2e1e00;}
+  .inp.blv-inp-f:focus{border-color:#f5b731;}
+  .inp-date{font-size:12px;text-align:left;}
+  .save-btn{margin:0 12px 12px;width:calc(100% - 24px);background:linear-gradient(135deg,#1a5c30,#3dcc78);color:white;border:none;border-radius:8px;padding:10px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;}
+  .save-btn.blv-btn{background:linear-gradient(135deg,#8a6020,#f5b731);color:#1a0800;}
+  .save-btn:active{opacity:0.8;}
+
+  /* HISTORY TABLE */
+  .hist-section{margin:12px;border-radius:12px;overflow:hidden;border:1px solid #1a3a20;}
+  .hist-section.blv-hist{border-color:#2e1e00;}
+  .hist-hdr{background:#0f1a10;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;}
+  .hist-hdr.blv{background:#140e00;}
+  .hist-hdr span{font-size:12px;font-weight:700;color:#3dcc78;}
+  .hist-hdr.blv span{color:#f5b731;}
+  .clr-btn{background:none;border:1px solid #333;border-radius:5px;color:#555;font-size:10px;padding:3px 7px;cursor:pointer;font-family:inherit;}
+  table{width:100%;border-collapse:collapse;}
+  thead tr{background:#0f1a10;border-bottom:1px solid #1a3a20;}
+  .blv-tbl thead tr{background:#140e00;border-bottom-color:#2e1e00;}
+  th{padding:6px 5px;font-size:9px;font-weight:700;color:#3dcc78;text-transform:uppercase;text-align:center;}
+  .blv-tbl th{color:#f5b731;}
+  tbody tr{border-bottom:1px solid #1a3a20;}
+  .blv-tbl tbody tr{border-bottom-color:#2e1e00;}
+  td{padding:7px 5px;text-align:center;font-size:12px;}
+  .td-date{font-size:11px;color:#7a92aa;}
+  .td-ob{color:#888;}
+  .td-rec{color:#3dcc78;font-weight:700;}
+  .td-rec-b{color:#f5b731;font-weight:700;}
+  .td-tot{color:#4488ff;font-weight:700;}
+  .td-cl{color:#00e5ff;font-weight:800;}
+  .td-cl-neg{color:#f06060;font-weight:800;}
+  .del-btn{background:none;border:none;color:#333;cursor:pointer;font-size:13px;padding:2px 4px;}
+  .del-btn:active{color:#f06060;}
+  .empty{text-align:center;padding:20px;color:#333;font-size:12px;}
+
+  /* COMBINED PAGE */
+  .com-card{margin:12px;border-radius:12px;overflow:hidden;border:1px solid #1a3a4a;}
+  .com-hdr{background:linear-gradient(135deg,#0a0a2a,#1a2a6a);padding:10px 14px;}
+  .com-hdr h2{font-family:'Baloo 2',sans-serif;font-size:15px;font-weight:800;color:#4488ff;}
+  .com-row{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid #1a3a20;background:#0f1520;}
+  .com-row:last-child{border-bottom:none;}
+  .com-row.grand{background:#0a1a10;padding:12px 14px;}
+  .com-lbl{font-size:13px;color:#c8d8c0;}
+  .com-val{font-family:'Baloo 2',sans-serif;font-size:16px;font-weight:700;}
+</style>
+</head>
+<body>
+
+<div class="header no-print">
+  <div><h1>🌾 MDM Stock Book</h1><div class="sub">MDM · Balvatika Daily Stock</div></div>
+  <div class="hbtns"><button class="hbtn" onclick="window.print()">🖨 Print</button></div>
+</div>
+
+<div class="tabs no-print">
+  <button class="tab-btn t-mdm" id="tab-mdm" onclick="switchTab('mdm')">🌾 MDM</button>
+  <button class="tab-btn" id="tab-blv" onclick="switchTab('blv')">🌱 Balvatika</button>
+  <button class="tab-btn" id="tab-com" onclick="switchTab('com')">📊 Combined</button>
+</div>
+
+<!-- MDM PAGE -->
+<div class="tab-page active" id="page-mdm">
+  <!-- STOCK CARD -->
+  <div class="stock-card mdm-card">
+    <div class="card-hdr"><h2>🌾 MDM Rice Stock</h2><p>Mid Day Meal Program</p></div>
+    <div class="stat-row">
+      <div class="stat-box">
+        <div class="stat-lbl">Opening Balance</div>
+        <div><span class="stat-val val-ob" id="mdm-ob-disp">0.000</span><span class="stat-unit">Qtl</span></div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">Total Received</div>
+        <div><span class="stat-val val-rec" id="mdm-rec-disp">0.000</span><span class="stat-unit">Qtl</span></div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">Total Stock</div>
+        <div><span class="stat-val val-tot" id="mdm-tot-disp">0.000</span><span class="stat-unit">Qtl</span></div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">Closing Balance</div>
+        <div><span class="stat-val val-cl" id="mdm-cl-disp">0.000</span><span class="stat-unit">Qtl</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MDM INPUT -->
+  <div class="inp-section no-print">
+    <div class="inp-hdr"><span>➕ Add MDM Entry</span></div>
+    <div class="inp-grid">
+      <div class="inp-wrap" style="grid-column:span 2;">
+        <div class="inp-lbl">📅 Date</div>
+        <input type="date" class="inp inp-date" id="mdm-date">
+      </div>
+      <div class="inp-wrap">
+        <div class="inp-lbl">Opening Bal (Qtl)</div>
+        <input type="text" inputmode="decimal" class="inp" id="mdm-inp-ob" placeholder="0.000">
+      </div>
+      <div class="inp-wrap">
+        <div class="inp-lbl">Received (Qtl)</div>
+        <input type="text" inputmode="decimal" class="inp" id="mdm-inp-rec" placeholder="0.000">
+      </div>
+      <div class="inp-wrap" style="grid-column:span 2;">
+        <div class="inp-lbl">Issued / OUT (Qtl)</div>
+        <input type="text" inputmode="decimal" class="inp" id="mdm-inp-out" placeholder="0.000">
+      </div>
+    </div>
+    <button class="save-btn" onclick="addEntry('mdm')">💾 Save MDM Entry</button>
+  </div>
+
+  <!-- MDM HISTORY -->
+  <div class="hist-section no-print">
+    <div class="hist-hdr">
+      <span>📋 MDM History</span>
+      <button class="clr-btn" onclick="clearAll('mdm')">🗑 Clear All</button>
+    </div>
+    <table id="mdm-tbl">
+      <thead><tr>
+        <th>Date</th><th>Open</th><th>Recd</th><th>Total</th><th>Out</th><th>Close</th><th class="no-print"></th>
+      </tr></thead>
+      <tbody id="mdm-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- BALVATIKA PAGE -->
+<div class="tab-page" id="page-blv" style="background:#0e0a00;min-height:100vh;">
+  <!-- BLV STOCK CARD -->
+  <div class="stock-card blv-card">
+    <div class="card-hdr"><h2>🌱 Balvatika Stock</h2><p>Bal Vatika Program</p></div>
+    <div class="stat-row">
+      <div class="stat-box">
+        <div class="stat-lbl">Opening Balance</div>
+        <div><span class="stat-val val-ob" id="blv-ob-disp">0.000</span><span class="stat-unit">Qtl</span></div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">Total Received</div>
+        <div><span class="stat-val val-rec-blv" id="blv-rec-disp">0.000</span><span class="stat-unit">Qtl</span></div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">Total Stock</div>
+        <div><span class="stat-val val-tot" id="blv-tot-disp">0.000</span><span class="stat-unit">Qtl</span></div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">Closing Balance</div>
+        <div><span class="stat-val val-cl" id="blv-cl-disp">0.000</span><span class="stat-unit">Qtl</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BLV INPUT -->
+  <div class="inp-section blv-inp no-print">
+    <div class="inp-hdr blv"><span>➕ Add Balvatika Entry</span></div>
+    <div class="inp-grid">
+      <div class="inp-wrap" style="grid-column:span 2;">
+        <div class="inp-lbl">📅 Date</div>
+        <input type="date" class="inp blv-inp-f inp-date" id="blv-date">
+      </div>
+      <div class="inp-wrap">
+        <div class="inp-lbl">Opening Bal (Qtl)</div>
+        <input type="text" inputmode="decimal" class="inp blv-inp-f" id="blv-inp-ob" placeholder="0.000">
+      </div>
+      <div class="inp-wrap">
+        <div class="inp-lbl">Received (Qtl)</div>
+        <input type="text" inputmode="decimal" class="inp blv-inp-f" id="blv-inp-rec" placeholder="0.000">
+      </div>
+      <div class="inp-wrap" style="grid-column:span 2;">
+        <div class="inp-lbl">Issued / OUT (Qtl)</div>
+        <input type="text" inputmode="decimal" class="inp blv-inp-f" id="blv-inp-out" placeholder="0.000">
+      </div>
+    </div>
+    <button class="save-btn blv-btn" onclick="addEntry('blv')">💾 Save Balvatika Entry</button>
+  </div>
+
+  <!-- BLV HISTORY -->
+  <div class="hist-section blv-hist no-print">
+    <div class="hist-hdr blv">
+      <span>📋 Balvatika History</span>
+      <button class="clr-btn" onclick="clearAll('blv')">🗑 Clear All</button>
+    </div>
+    <table class="blv-tbl">
+      <thead><tr>
+        <th>Date</th><th>Open</th><th>Recd</th><th>Total</th><th>Out</th><th>Close</th><th class="no-print"></th>
+      </tr></thead>
+      <tbody id="blv-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- COMBINED PAGE -->
+<div class="tab-page" id="page-com" style="background:#0a0a10;min-height:100vh;">
+  <div class="com-card">
+    <div class="com-hdr"><h2>📊 Combined Stock Summary</h2></div>
+    <div class="com-row"><span class="com-lbl">🌾 MDM Opening</span><span class="com-val" style="color:#888;" id="com-mdm-ob">0.000 Qtl</span></div>
+    <div class="com-row"><span class="com-lbl">🌾 MDM Received</span><span class="com-val" style="color:#3dcc78;" id="com-mdm-rec">0.000 Qtl</span></div>
+    <div class="com-row"><span class="com-lbl">🌾 MDM Total</span><span class="com-val" style="color:#4488ff;" id="com-mdm-tot">0.000 Qtl</span></div>
+    <div class="com-row"><span class="com-lbl">🌾 MDM Closing</span><span class="com-val" style="color:#00e5ff;" id="com-mdm-cl">0.000 Qtl</span></div>
+  </div>
+  <div class="com-card" style="border-color:#2e1e00;">
+    <div class="com-hdr" style="background:linear-gradient(135deg,#2a1800,#8a6020);"><h2 style="color:#f5b731;">🌱 Balvatika Summary</h2></div>
+    <div class="com-row"><span class="com-lbl">🌱 Balvatika Opening</span><span class="com-val" style="color:#888;" id="com-blv-ob">0.000 Qtl</span></div>
+    <div class="com-row"><span class="com-lbl">🌱 Balvatika Received</span><span class="com-val" style="color:#f5b731;" id="com-blv-rec">0.000 Qtl</span></div>
+    <div class="com-row"><span class="com-lbl">🌱 Balvatika Total</span><span class="com-val" style="color:#4488ff;" id="com-blv-tot">0.000 Qtl</span></div>
+    <div class="com-row"><span class="com-lbl">🌱 Balvatika Closing</span><span class="com-val" style="color:#00e5ff;" id="com-blv-cl">0.000 Qtl</span></div>
+  </div>
+  <div class="com-card" style="border-color:#0a3a1a;">
+    <div class="com-hdr" style="background:linear-gradient(135deg,#0a2a10,#1a6a30);"><h2 style="color:#3dcc78;">🔢 Grand Combined Total</h2></div>
+    <div class="com-row grand"><span class="com-lbl" style="color:#3dcc78;font-weight:700;">MDM + Balvatika Closing</span><span class="com-val" style="color:#3dcc78;font-size:22px;" id="com-grand">0.000 Qtl</span></div>
+  </div>
+</div>
+
+<script>
+  const KEYS={mdm:'mdm2_v1',blv:'blv2_v1'};
+  let data={mdm:[],blv:[]};
+
+  function pf(s){return parseFloat(String(s).replace(',','.'))||0;}
+  function fm(n){return n.toFixed(3);}
+  function pad(n){return String(n).padStart(2,'0');}
+  function today(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+  function fmDate(s){if(!s)return'';var p=s.split('-');var mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return p[2]+'-'+mo[parseInt(p[1])-1];}
+
+  function load(t){try{var d=localStorage.getItem(KEYS[t]);data[t]=d?JSON.parse(d):[];}catch(e){data[t]=[];}}
+  function save(t){try{localStorage.setItem(KEYS[t],JSON.stringify(data[t]));}catch(e){}}
+
+  function addEntry(t){
+    var date=document.getElementById(t+'-date').value||today();
+    var ob=pf(document.getElementById(t+'-inp-ob').value);
+    var rec=pf(document.getElementById(t+'-inp-rec').value);
+    var out=pf(document.getElementById(t+'-inp-out').value);
+    if(ob===0&&rec===0&&out===0){alert('Enter at least one value!');return;}
+    var tot=ob+rec;
+    var cl=tot-out;
+    data[t].push({id:Date.now(),date:date,ob:ob,rec:rec,tot:tot,out:out,cl:cl});
+    data[t].sort(function(a,b){return a.date.localeCompare(b.date);});
+    save(t);
+    document.getElementById(t+'-inp-ob').value='';
+    document.getElementById(t+'-inp-rec').value='';
+    document.getElementById(t+'-inp-out').value='';
+    // Auto fill next opening balance from closing
+    document.getElementById(t+'-inp-ob').value=cl.toFixed(3);
+    render(t);
+  }
+
+  function delEntry(t,id){
+    if(!confirm('Delete?'))return;
+    data[t]=data[t].filter(function(e){return e.id!==id;});
+    save(t);render(t);
+  }
+
+  function clearAll(t){
+    if(!confirm('Clear ALL '+t+' entries?'))return;
+    data[t]=[];save(t);render(t);
+  }
+
+  function render(t){
+    var entries=data[t];
+    // Summary from last entry
+    if(entries.length>0){
+      var last=entries[entries.length-1];
+      var totalRec=0;entries.forEach(function(e){totalRec+=e.rec;});
+      var firstOb=entries[0].ob;
+      var lastCl=last.cl;
+      var grandTot=firstOb+totalRec;
+      document.getElementById(t+'-ob-disp').textContent=fm(firstOb);
+      document.getElementById(t+'-rec-disp').textContent=fm(totalRec);
+      document.getElementById(t+'-tot-disp').textContent=fm(grandTot);
+      var clEl=document.getElementById(t+'-cl-disp');
+      clEl.textContent=fm(lastCl);
+      clEl.className='stat-val '+(lastCl>=0?'val-cl':'val-cl-neg');
+    } else {
+      document.getElementById(t+'-ob-disp').textContent='0.000';
+      document.getElementById(t+'-rec-disp').textContent='0.000';
+      document.getElementById(t+'-tot-disp').textContent='0.000';
+      document.getElementById(t+'-cl-disp').textContent='0.000';
+    }
+
+    // Auto fill opening balance from last closing
+    if(entries.length>0){
+      var lastCl=entries[entries.length-1].cl;
+      document.getElementById(t+'-inp-ob').value=lastCl.toFixed(3);
+    }
+
+    var tbody=document.getElementById(t+'-tbody');
+    if(entries.length===0){
+      tbody.innerHTML='<tr><td colspan="7"><div class="empty">No entries yet 😊</div></td></tr>';
+      updateCombined();return;
+    }
+    tbody.innerHTML=entries.map(function(e){
+      var clClass=e.cl>=0?'td-cl':'td-cl-neg';
+      var recClass=t==='mdm'?'td-rec':'td-rec-b';
+      return '<tr>'+
+        '<td class="td-date">'+fmDate(e.date)+'</td>'+
+        '<td class="td-ob">'+fm(e.ob)+'</td>'+
+        '<td class="'+recClass+'">'+fm(e.rec)+'</td>'+
+        '<td class="td-tot">'+fm(e.tot)+'</td>'+
+        '<td style="color:#f06060;">'+fm(e.out)+'</td>'+
+        '<td class="'+clClass+'">'+fm(e.cl)+'</td>'+
+        '<td class="no-print"><button class="del-btn" onclick="delEntry(\''+t+'\','+e.id+')">✕</button></td>'+
+      '</tr>';
+    }).join('');
+    updateCombined();
+  }
+
+  function updateCombined(){
+    function getSummary(t){
+      var entries=data[t];
+      if(entries.length===0)return{ob:0,rec:0,tot:0,cl:0};
+      var totalRec=0;entries.forEach(function(e){totalRec+=e.rec;});
+      var firstOb=entries[0].ob;
+      var lastCl=entries[entries.length-1].cl;
+      return{ob:firstOb,rec:totalRec,tot:firstOb+totalRec,cl:lastCl};
+    }
+    var m=getSummary('mdm'),b=getSummary('blv');
+    document.getElementById('com-mdm-ob').textContent=fm(m.ob)+' Qtl';
+    document.getElementById('com-mdm-rec').textContent=fm(m.rec)+' Qtl';
+    document.getElementById('com-mdm-tot').textContent=fm(m.tot)+' Qtl';
+    document.getElementById('com-mdm-cl').textContent=fm(m.cl)+' Qtl';
+    document.getElementById('com-blv-ob').textContent=fm(b.ob)+' Qtl';
+    document.getElementById('com-blv-rec').textContent=fm(b.rec)+' Qtl';
+    document.getElementById('com-blv-tot').textContent=fm(b.tot)+' Qtl';
+    document.getElementById('com-blv-cl').textContent=fm(b.cl)+' Qtl';
+    document.getElementById('com-grand').textContent=fm(m.cl+b.cl)+' Qtl';
+  }
+
+  function switchTab(t){
+    document.querySelectorAll('.tab-page').forEach(function(p){p.classList.remove('active');});
+    document.querySelectorAll('.tab-btn').forEach(function(b){b.classList.remove('t-mdm','t-blv','t-com');});
+    document.getElementById('page-'+t).classList.add('active');
+    document.getElementById('tab-'+t).classList
